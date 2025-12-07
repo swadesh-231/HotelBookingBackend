@@ -12,5 +12,6 @@ import java.util.List;
 @Builder
 public class HotelInfoDto {
     private HotelDTO hotel;
-    private List<RoomPriceResponseDto> rooms;
+    private List<RoomDTO> rooms;
+
 }

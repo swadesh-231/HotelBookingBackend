@@ -2,7 +2,6 @@ package com.hotelbookingbackend.service;
 
 import com.hotelbookingbackend.dto.HotelDTO;
 import com.hotelbookingbackend.dto.HotelInfoDto;
-import com.hotelbookingbackend.dto.HotelInfoRequestDto;
 
 import java.util.List;
 
@@ -13,5 +12,5 @@ public interface HotelService {
     HotelDTO findHotelById(Long id);
     HotelDTO updateHotelStatus(Long id, Boolean status);
     void deleteHotelById(Long id);
-    HotelInfoDto getHotelInfoById(Long hotelId, HotelInfoRequestDto hotelInfoRequestDto);
+    HotelInfoDto getHotelInfoById(Long hotelId);
 }

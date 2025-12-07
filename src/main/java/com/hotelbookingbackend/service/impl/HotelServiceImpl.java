@@ -100,25 +100,15 @@ public class HotelServiceImpl implements HotelService {
     }
 
     @Override
-    public HotelInfoDto getHotelInfoById(Long hotelId, HotelInfoRequestDto hotelInfoRequestDto) {
+    public HotelInfoDto getHotelInfoById(Long hotelId) {
         Hotel hotel = hotelRepository
                 .findById(hotelId)
                 .orElseThrow(() -> new ResourceNotFoundException("Hotel", "id", hotelId));
 
-        long daysCount = ChronoUnit.DAYS.between(hotelInfoRequestDto.getStartDate(), hotelInfoRequestDto.getEndDate())+1;
-
-        List<RoomPriceDto> roomPriceDtoList = inventoryRepository.findRoomAveragePrice(hotelId,
-                hotelInfoRequestDto.getStartDate(), hotelInfoRequestDto.getEndDate(),
-                hotelInfoRequestDto.getRoomsCount(), daysCount);
-
-        List<RoomPriceResponseDto> rooms = roomPriceDtoList.stream()
-                .map(roomPriceDto -> {
-                    RoomPriceResponseDto roomPriceResponseDto = modelMapper.map(roomPriceDto.getRoom(),
-                            RoomPriceResponseDto.class);
-                    roomPriceResponseDto.setPrice(roomPriceDto.getPrice());
-                    return roomPriceResponseDto;
-                })
-                .collect(Collectors.toList());
+        List<RoomDTO> rooms = hotel.getRooms()
+                .stream()
+                .map((element) -> modelMapper.map(element, RoomDTO.class))
+                .toList();
 
         return new HotelInfoDto(modelMapper.map(hotel, HotelDTO.class), rooms);
     }

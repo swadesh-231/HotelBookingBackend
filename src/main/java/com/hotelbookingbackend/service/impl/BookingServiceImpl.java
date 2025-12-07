@@ -2,14 +2,12 @@ package com.hotelbookingbackend.service.impl;
 
 import com.hotelbookingbackend.dto.BookingDto;
 import com.hotelbookingbackend.dto.BookingRequest;
+import com.hotelbookingbackend.dto.GuestDto;
 import com.hotelbookingbackend.entity.*;
 import com.hotelbookingbackend.entity.enums.BookingStatus;
 import com.hotelbookingbackend.exception.ResourceNotFoundException;
 import com.hotelbookingbackend.exception.RoomNotAvailableException;
-import com.hotelbookingbackend.repository.BookingRepository;
-import com.hotelbookingbackend.repository.HotelRepository;
-import com.hotelbookingbackend.repository.InventoryRepository;
-import com.hotelbookingbackend.repository.RoomRepository;
+import com.hotelbookingbackend.repository.*;
 import com.hotelbookingbackend.service.BookingService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
@@ -17,12 +15,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class BookingServiceImpl implements BookingService {
+    private final GuestRepository guestRepository;
     private final BookingRepository bookingRepository;
     private final HotelRepository hotelRepository;
     private final RoomRepository roomRepository;
@@ -48,12 +48,10 @@ public class BookingServiceImpl implements BookingService {
         }
         // Reserve the room/ update the booked count of inventories
         for (Inventory inventory : inventoryList) {
-            inventory.setBookedCount(inventory.getBookedCount() + bookingRequest.getRoomsCount());
+            inventory.setReservedCount(inventory.getReservedCount() + bookingRequest.getRoomsCount());
         }
         inventoryRepository.saveAll(inventoryList);
 
-        User user = new User();
-        user.setId(1L); //Todo dummy user right now
 
         //todo create dynamic pricing
 
@@ -64,7 +62,7 @@ public class BookingServiceImpl implements BookingService {
                 .room(room)
                 .checkInDate(bookingRequest.getCheckInDate())
                 .checkOutDate(bookingRequest.getCheckOutDate())
-                .user(user)
+                .user(getCurrentUser())
                 .roomsCount(bookingRequest.getRoomsCount())
                 .amount(BigDecimal.TEN)
                 .build();
@@ -72,5 +70,41 @@ public class BookingServiceImpl implements BookingService {
         bookingRepository.save(booking);
         return modelMapper.map(booking, BookingDto.class);
 
+    }
+
+    @Override
+    public BookingDto addGuests(Long bookingId, List<GuestDto> guestDtoList) {
+        Booking booking = bookingRepository.findById(bookingId).orElseThrow(() ->
+                new ResourceNotFoundException("Booking", "id", bookingId));
+
+        if (hasBookingExpired(booking)) {
+            throw new IllegalStateException("Booking has already expired");
+        }
+
+        if(booking.getBookingStatus() != BookingStatus.RESERVED) {
+            throw new IllegalStateException("Booking is not under reserved state, cannot add guests");
+        }
+
+        for (GuestDto guestDto: guestDtoList) {
+            Guest guest = modelMapper.map(guestDto, Guest.class);
+            guest.setUser(getCurrentUser());
+            guest = guestRepository.save(guest);
+            booking.getGuests().add(guest);
+        }
+
+        booking.setBookingStatus(BookingStatus.GUESTS_ADDED);
+        booking = bookingRepository.save(booking);
+        return modelMapper.map(booking, BookingDto.class);
+
+    }
+
+
+    public boolean hasBookingExpired(Booking booking) {
+        return booking.getCreatedAt().plusMinutes(10).isBefore(LocalDateTime.now());
+    }
+    public User getCurrentUser() {
+        User user = new User();
+        user.setId(1L); // TODO: REMOVE DUMMY USER
+        return user;
     }
 }

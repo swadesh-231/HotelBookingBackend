@@ -1,5 +1,6 @@
 package com.hotelbookingbackend.service.impl;
 
+import com.hotelbookingbackend.dto.HotelDTO;
 import com.hotelbookingbackend.dto.HotelPriceResponseDto;
 import com.hotelbookingbackend.dto.HotelSearchRequest;
 import com.hotelbookingbackend.entity.Hotel;
@@ -25,8 +26,6 @@ import java.time.temporal.ChronoUnit;
 @RequiredArgsConstructor
 public class InventoryServiceImpl implements InventoryService {
     private final InventoryRepository inventoryRepository;
-    private final RoomRepository roomRepository;
-    private final HotelRepository hotelRepository;
     private final ModelMapper modelMapper;
 
     @Override
@@ -58,21 +57,16 @@ public class InventoryServiceImpl implements InventoryService {
     }
 
     @Override
-    public Page<HotelPriceResponseDto> searchHotels(HotelSearchRequest hotelSearchRequest) {
+    public Page<HotelDTO> searchHotels(HotelSearchRequest hotelSearchRequest) {
         Pageable pageable = PageRequest.of(hotelSearchRequest.getPage(), hotelSearchRequest.getSize());
-        Long dateCount =  ChronoUnit.DAYS.between(hotelSearchRequest.getStartDate(), hotelSearchRequest.getEndDate()) + 1;
+        long dateCount =
+                ChronoUnit.DAYS.between(hotelSearchRequest.getStartDate(), hotelSearchRequest.getEndDate()) + 1;
 
-        Page<Hotel> hotelPage = inventoryRepository.findHotelsWithAvailableInventory(
-                hotelSearchRequest.getCity(),hotelSearchRequest.getStartDate(),
-                hotelSearchRequest.getEndDate(),hotelSearchRequest.getRoomsCount(),
-                dateCount,pageable);
+        Page<Hotel> hotelPage = inventoryRepository.findHotelsWithAvailableInventory(hotelSearchRequest.getCity(),
+                hotelSearchRequest.getStartDate(), hotelSearchRequest.getEndDate(), hotelSearchRequest.getRoomsCount(),
+                dateCount, pageable);
 
-        return hotelPage.map(hotel -> modelMapper.map(hotel, HotelPriceResponseDto.class));
-
-//        return hotelPage.map(hotelPriceDto -> {
-//            HotelPriceResponseDto hotelPriceResponseDto = modelMapper.map(hotelPriceDto.getHotel(), HotelPriceResponseDto.class);
-//            hotelPriceResponseDto.setPrice(hotelPriceDto.getPrice());
-//            return hotelPriceResponseDto;
-//        });
+        return hotelPage.map((element) -> modelMapper.map(element, HotelDTO.class));
     }
+
 }
