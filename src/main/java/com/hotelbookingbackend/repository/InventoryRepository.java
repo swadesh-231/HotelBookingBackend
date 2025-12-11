@@ -148,7 +148,7 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
                          @Param("surgeFactor") BigDecimal surgeFactor);
 
     @Query("""
-    SELECT new com.hotelbookingbackend.dto.RoomPriceDto(
+    SELECT RoomPriceDto(
         i.room,
         AVG(i.price)
     )
