@@ -46,7 +46,7 @@ public class Hotel {
     @OneToMany(mappedBy = "hotel")
     private List<Room> rooms;
 
-    @ManyToOne
+    @ManyToOne(optional = false)
     private User owner;
 
 

@@ -5,12 +5,15 @@ import com.hotelbookingbackend.dto.BookingRequest;
 import com.hotelbookingbackend.dto.GuestDto;
 import com.hotelbookingbackend.entity.*;
 import com.hotelbookingbackend.entity.enums.BookingStatus;
+import com.hotelbookingbackend.exception.InvalidCredentialsException;
 import com.hotelbookingbackend.exception.ResourceNotFoundException;
 import com.hotelbookingbackend.exception.RoomNotAvailableException;
+import com.hotelbookingbackend.exception.UnAuthorisedException;
 import com.hotelbookingbackend.repository.*;
 import com.hotelbookingbackend.service.BookingService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -84,10 +87,14 @@ public class BookingServiceImpl implements BookingService {
         if(booking.getBookingStatus() != BookingStatus.RESERVED) {
             throw new IllegalStateException("Booking is not under reserved state, cannot add guests");
         }
+        User user = getCurrentUser();
+        if (user.equals(booking.getUser())) {
+            throw new UnAuthorisedException("User is unauthorized to add guests");
+        }
 
         for (GuestDto guestDto: guestDtoList) {
             Guest guest = modelMapper.map(guestDto, Guest.class);
-            guest.setUser(getCurrentUser());
+            guest.setUser(user);
             guest = guestRepository.save(guest);
             booking.getGuests().add(guest);
         }
@@ -98,13 +105,10 @@ public class BookingServiceImpl implements BookingService {
 
     }
 
-
     public boolean hasBookingExpired(Booking booking) {
         return booking.getCreatedAt().plusMinutes(10).isBefore(LocalDateTime.now());
     }
     public User getCurrentUser() {
-        User user = new User();
-        user.setId(1L); // TODO: REMOVE DUMMY USER
-        return user;
+        return (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
     }
 }

@@ -3,7 +3,9 @@ package com.hotelbookingbackend.service.impl;
 import com.hotelbookingbackend.dto.RoomDTO;
 import com.hotelbookingbackend.entity.Hotel;
 import com.hotelbookingbackend.entity.Room;
+import com.hotelbookingbackend.entity.User;
 import com.hotelbookingbackend.exception.ResourceNotFoundException;
+import com.hotelbookingbackend.exception.UnAuthorisedException;
 import com.hotelbookingbackend.repository.HotelRepository;
 import com.hotelbookingbackend.repository.RoomRepository;
 import com.hotelbookingbackend.service.InventoryService;
@@ -11,6 +13,7 @@ import com.hotelbookingbackend.service.RoomService;
 
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +32,10 @@ public class RoomServiceImpl implements RoomService {
     public RoomDTO createNewRoom(Long hotelId, RoomDTO roomDto) {
        Hotel hotel = hotelRepository.findById(hotelId)
                .orElseThrow(()->new ResourceNotFoundException("Hotel", "id", hotelId));
+        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        if (!user.equals(hotel.getOwner())) {
+            throw new UnAuthorisedException("User is unauthorized to view hotel");
+        }
        Room room = modelMapper.map(roomDto, Room.class);
        room.setHotel(hotel);
        roomRepository.save(room);
@@ -42,6 +49,10 @@ public class RoomServiceImpl implements RoomService {
     public List<RoomDTO> getAllRoomsInHotel(Long hotelId) {
         Hotel hotel = hotelRepository.findById(hotelId)
                 .orElseThrow(()->new ResourceNotFoundException("Hotel", "id", hotelId));
+        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        if (!user.equals(hotel.getOwner())) {
+            throw new UnAuthorisedException("User is unauthorized to view hotel");
+        }
         return hotel.getRooms().stream()
                 .map(room -> modelMapper.map(room, RoomDTO.class))
                 .toList();
@@ -59,6 +70,10 @@ public class RoomServiceImpl implements RoomService {
     public void deleteRoomById(Long roomId) {
         Room room = roomRepository.findById(roomId)
                 .orElseThrow(() -> new ResourceNotFoundException("Room", "id", roomId));
+        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        if (!user.equals(room.getHotel().getOwner())) {
+            throw new UnAuthorisedException("User is unauthorized to view hotel");
+        }
         inventoryService.deleteAllInventories(room);
         roomRepository.delete(room);
     }

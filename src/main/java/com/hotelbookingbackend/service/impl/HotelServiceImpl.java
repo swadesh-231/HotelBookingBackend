@@ -3,8 +3,10 @@ package com.hotelbookingbackend.service.impl;
 import com.hotelbookingbackend.dto.*;
 import com.hotelbookingbackend.entity.Hotel;
 import com.hotelbookingbackend.entity.Room;
+import com.hotelbookingbackend.entity.User;
 import com.hotelbookingbackend.exception.DuplicateResourceException;
 import com.hotelbookingbackend.exception.ResourceNotFoundException;
+import com.hotelbookingbackend.exception.UnAuthorisedException;
 import com.hotelbookingbackend.repository.HotelRepository;
 import com.hotelbookingbackend.repository.InventoryRepository;
 import com.hotelbookingbackend.repository.RoomRepository;
@@ -12,6 +14,7 @@ import com.hotelbookingbackend.service.HotelService;
 import com.hotelbookingbackend.service.InventoryService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +42,8 @@ public class HotelServiceImpl implements HotelService {
         Hotel hotel = modelMapper.map(hotelDTO, Hotel.class);
         // Always inactive on creation
         hotel.setActive(false);
+        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        hotel.setOwner(user);
         Hotel savedHotel = hotelRepository.save(hotel);
         return modelMapper.map(savedHotel, HotelDTO.class);
     }
@@ -47,6 +52,10 @@ public class HotelServiceImpl implements HotelService {
     public HotelDTO updateHotelById(Long id, HotelDTO hotelDTO) {
         Hotel existingHotel = hotelRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Hotel", "id", id));
+        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        if (!user.equals(existingHotel.getOwner())) {
+            throw new UnAuthorisedException("User is unauthorized to view hotel");
+        }
         existingHotel.setName(hotelDTO.getName());
         existingHotel.setCity(hotelDTO.getCity());
         existingHotel.setPhotos(hotelDTO.getPhotos());
@@ -69,6 +78,10 @@ public class HotelServiceImpl implements HotelService {
     public HotelDTO findHotelById(Long id) {
         Hotel hotel = hotelRepository.findById(id).orElseThrow(()
                 ->new ResourceNotFoundException("Hotel","id",id));
+        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        if (!user.equals(hotel.getOwner())) {
+            throw new UnAuthorisedException("User is unauthorized to view hotel");
+        }
         return modelMapper.map(hotel, HotelDTO.class);
     }
     @Override
@@ -77,6 +90,10 @@ public class HotelServiceImpl implements HotelService {
         // Fetch existing hotel
         Hotel hotel = hotelRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Hotel", "id", id));
+        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        if (!user.equals(hotel.getOwner())) {
+            throw new UnAuthorisedException("User is unauthorized to view hotel");
+        }
         // Update only active flag
         hotel.setActive(status);
 
@@ -92,6 +109,10 @@ public class HotelServiceImpl implements HotelService {
     public void deleteHotelById(Long id) {
         Hotel hotel = hotelRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Hotel", "id", id));
+        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        if (!user.equals(hotel.getOwner())) {
+            throw new UnAuthorisedException("User is unauthorized to view hotel");
+        }
         for (Room room : hotel.getRooms()) {
             inventoryService.deleteAllInventories(room);
             roomRepository.deleteById(room.getId());
