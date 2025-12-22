@@ -15,8 +15,10 @@ import java.util.Date;
 
 @Component
 public class JwtService {
-    @Value("${jwt.secretKey}")
+    @Value("${spring.app.jwtSecret}")
     private String jwtSecretKey;
+    @Value("${spring.app.jwtExpirationMs}")
+    private int jwtExpirationMs;
 
     private SecretKey getSecretKey() {
         return Keys.hmacShaKeyFor(jwtSecretKey.getBytes(StandardCharsets.UTF_8));
@@ -27,7 +29,7 @@ public class JwtService {
                 .claim("email", user.getEmail())
                 .claim("roles", user.getRoles().toString())
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + 1000*60*10))
+                .expiration(new Date((new Date()).getTime() + jwtExpirationMs))
                 .signWith(getSecretKey())
                 .compact();
     }
@@ -35,7 +37,7 @@ public class JwtService {
         return Jwts.builder()
                 .subject(user.getId().toString())
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + 1000L *60*60*24*30*6))
+                .expiration(new Date((new Date()).getTime() + jwtExpirationMs))
                 .signWith(getSecretKey())
                 .compact();
     }

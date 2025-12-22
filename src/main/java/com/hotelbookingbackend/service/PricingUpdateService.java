@@ -43,19 +43,14 @@ public class PricingUpdateService {
                 break;
             }
             hotelPage.getContent().forEach(this::updateHotelPrices);
-
             page++;
         }
     }
     private void updateHotelPrices(Hotel hotel) {
-
         LocalDate startDate = LocalDate.now();
         LocalDate endDate = LocalDate.now().plusYears(1);
-
         List<Inventory> inventoryList = inventoryRepository.findByHotelAndDateBetween(hotel, startDate, endDate);
-
         updateInventoryPrices(inventoryList);
-
         updateHotelMinPrice(hotel, inventoryList, startDate, endDate);
     }
     private void updateInventoryPrices(List<Inventory> inventoryList) {
@@ -66,7 +61,6 @@ public class PricingUpdateService {
         inventoryRepository.saveAll(inventoryList);
     }
     private void updateHotelMinPrice(Hotel hotel, List<Inventory> inventoryList, LocalDate startDate, LocalDate endDate) {
-        // Compute minimum price per day for the hotel
         Map<LocalDate, BigDecimal> dailyMinPrices = inventoryList.stream()
                 .collect(Collectors.groupingBy(
                         Inventory::getDate,
@@ -74,8 +68,6 @@ public class PricingUpdateService {
                 ))
                 .entrySet().stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().orElse(BigDecimal.ZERO)));
-
-        // Prepare HotelPrice entities in bulk
         List<HotelMinPrice> hotelPrices = new ArrayList<>();
         dailyMinPrices.forEach((date, price) -> {
             HotelMinPrice hotelPrice = hotelMinPriceRepository.findByHotelAndDate(hotel, date)
@@ -83,8 +75,6 @@ public class PricingUpdateService {
             hotelPrice.setPrice(price);
             hotelPrices.add(hotelPrice);
         });
-
-        // Save all HotelPrice entities in bulk
         hotelMinPriceRepository.saveAll(hotelPrices);
     }
 
