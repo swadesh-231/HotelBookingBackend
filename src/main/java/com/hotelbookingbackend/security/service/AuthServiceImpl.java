@@ -42,6 +42,7 @@ public class AuthServiceImpl implements AuthService{
         User newUser = modelMapper.map(signUpRequestDto, User.class);
         newUser.setRoles(Set.of(Role.GUEST));
         newUser.setPassword(passwordEncoder.encode(signUpRequestDto.getPassword()));
+
         User savedUser = userRepository.save(newUser);
         return modelMapper.map(savedUser, UserDTO.class);
     }

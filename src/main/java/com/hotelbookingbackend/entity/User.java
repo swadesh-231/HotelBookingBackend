@@ -51,7 +51,6 @@ public class User implements UserDetails {
                 .map(role -> new SimpleGrantedAuthority("ROLE_"+role.name()))
                 .collect(Collectors.toSet());
     }
-
     @Override
     public String getUsername() {
         return email;

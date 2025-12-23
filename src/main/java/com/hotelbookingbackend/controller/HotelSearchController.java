@@ -15,14 +15,11 @@ import org.springframework.web.bind.annotation.*;
 public class HotelSearchController {
     private final InventoryService inventoryService;
     private final HotelService hotelService;
-
     @GetMapping("/search")
     public ResponseEntity<Page<HotelPriceResponseDto>> searchHotels(@RequestBody HotelSearchRequest hotelSearchRequest) {
-
         var page = inventoryService.searchHotels(hotelSearchRequest);
         return ResponseEntity.ok(page);
     }
-
     @GetMapping("/{hotelId}/info")
     public ResponseEntity<HotelInfoDto> getHotelInfo(@PathVariable Long hotelId) {
         return ResponseEntity.ok(hotelService.getHotelInfoById(hotelId));

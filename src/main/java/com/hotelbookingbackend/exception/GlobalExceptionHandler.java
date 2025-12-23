@@ -1,7 +1,8 @@
 package com.hotelbookingbackend.exception;
 
-import com.hotelbookingbackend.dto.ApiResponse;
+import com.hotelbookingbackend.dto.ErrorResponse;
 import io.jsonwebtoken.JwtException;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -15,57 +16,145 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    /* ===================== VALIDATION ERRORS ===================== */
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, String>> myMethodArgumentNotValidExceptionHandler(
-            MethodArgumentNotValidException e) {
-        Map<String, String> response = new HashMap<>();
-        e.getBindingResult().getAllErrors().forEach((error) -> {
-            String errorMessage = error.getDefaultMessage();
-            String fieldName = ((FieldError) error).getField();
-            response.put(fieldName, errorMessage);
-        });
+    public ResponseEntity<ErrorResponse> handleValidationException(
+            MethodArgumentNotValidException ex,
+            HttpServletRequest request
+    ) {
+        Map<String, String> fieldErrors = new HashMap<>();
+        for (FieldError error : ex.getBindingResult().getFieldErrors()) {
+            fieldErrors.put(error.getField(), error.getDefaultMessage());
+        }
+
+        ErrorResponse response = ErrorResponse.builder()
+                .timestamp(LocalDateTime.now())
+                .status(HttpStatus.BAD_REQUEST.value())
+                .error("VALIDATION_FAILED")
+                .message(fieldErrors.toString())
+                .path(request.getRequestURI())
+                .build();
+
         return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
     }
-    @ExceptionHandler(UserNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleUserNotFound(
-            UserNotFoundException ex
-    ) {
-        Map<String, Object> response = new HashMap<>();
-        response.put("error", "USER_NOT_FOUND");
-        response.put("message", ex.getMessage());
-        response.put("field", ex.getField());
-        response.put("value", ex.getValue());
-        response.put("timestamp", LocalDateTime.now());
 
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    /* ===================== USER / RESOURCE ERRORS ===================== */
+
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleUserNotFound(
+            UserNotFoundException ex,
+            HttpServletRequest request
+    ) {
+        ErrorResponse response = ErrorResponse.builder()
+                .timestamp(LocalDateTime.now())
+                .status(HttpStatus.NOT_FOUND.value())
+                .error("USER_NOT_FOUND")
+                .message(ex.getMessage())
+                .path(request.getRequestURI())
+                .build();
+
+        return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
     }
+
     @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ApiResponse> myResourceNotFoundException(ResourceNotFoundException e) {
-        String message = e.getMessage();
-        ApiResponse apiResponse = new ApiResponse(message, false);
-        return new ResponseEntity<>(apiResponse, HttpStatus.NOT_FOUND);
+    public ResponseEntity<ErrorResponse> handleResourceNotFound(
+            ResourceNotFoundException ex,
+            HttpServletRequest request
+    ) {
+        ErrorResponse response = ErrorResponse.builder()
+                .timestamp(LocalDateTime.now())
+                .status(HttpStatus.NOT_FOUND.value())
+                .error("RESOURCE_NOT_FOUND")
+                .message(ex.getMessage())
+                .path(request.getRequestURI())
+                .build();
+
+        return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
     }
+
     @ExceptionHandler(DuplicateResourceException.class)
-    public ResponseEntity<ApiResponse> handleDuplicateResourceException(DuplicateResourceException e) {
-        ApiResponse response = new ApiResponse(e.getMessage(), false);
-        return new ResponseEntity<>(response, HttpStatus.CONFLICT); // 409 Conflict
+    public ResponseEntity<ErrorResponse> handleDuplicateResource(
+            DuplicateResourceException ex,
+            HttpServletRequest request
+    ) {
+        ErrorResponse response = ErrorResponse.builder()
+                .timestamp(LocalDateTime.now())
+                .status(HttpStatus.CONFLICT.value())
+                .error("DUPLICATE_RESOURCE")
+                .message(ex.getMessage())
+                .path(request.getRequestURI())
+                .build();
+
+        return new ResponseEntity<>(response, HttpStatus.CONFLICT);
     }
+
     @ExceptionHandler(UnAuthorisedException.class)
-    public ResponseEntity<ApiResponse> handleUnAuthorisedException(UnAuthorisedException e) {
-        ApiResponse response = new ApiResponse(e.getMessage(), false);
+    public ResponseEntity<ErrorResponse> handleUnauthorized(
+            UnAuthorisedException ex,
+            HttpServletRequest request
+    ) {
+        ErrorResponse response = ErrorResponse.builder()
+                .timestamp(LocalDateTime.now())
+                .status(HttpStatus.UNAUTHORIZED.value())
+                .error("UNAUTHORIZED")
+                .message(ex.getMessage())
+                .path(request.getRequestURI())
+                .build();
+
         return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
     }
+
     @ExceptionHandler(RoomNotAvailableException.class)
-    public ResponseEntity<ApiResponse> handleRoomNotAvailableException(RoomNotAvailableException e) {
-        ApiResponse response = new ApiResponse(e.getMessage(), false);
+    public ResponseEntity<ErrorResponse> handleRoomNotAvailable(
+            RoomNotAvailableException ex,
+            HttpServletRequest request
+    ) {
+        ErrorResponse response = ErrorResponse.builder()
+                .timestamp(LocalDateTime.now())
+                .status(HttpStatus.BAD_REQUEST.value())
+                .error("ROOM_NOT_AVAILABLE")
+                .message(ex.getMessage())
+                .path(request.getRequestURI())
+                .build();
+
         return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
     }
+
+    /* ===================== JWT / SECURITY ===================== */
 
     @ExceptionHandler(JwtException.class)
-    public ResponseEntity<ApiResponse> handleJwtException(JwtException ex) {
-        ApiResponse response = ApiResponse.builder()
+    public ResponseEntity<ErrorResponse> handleJwtException(
+            JwtException ex,
+            HttpServletRequest request
+    ) {
+        ErrorResponse response = ErrorResponse.builder()
+                .timestamp(LocalDateTime.now())
+                .status(HttpStatus.UNAUTHORIZED.value())
+                .error("INVALID_JWT")
                 .message(ex.getMessage())
+                .path(request.getRequestURI())
                 .build();
+
         return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
+    }
+
+    /* ===================== FALLBACK ===================== */
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> handleGenericException(
+            Exception ex,
+            HttpServletRequest request
+    ) {
+        ErrorResponse response = ErrorResponse.builder()
+                .timestamp(LocalDateTime.now())
+                .status(HttpStatus.INTERNAL_SERVER_ERROR.value())
+                .error("INTERNAL_SERVER_ERROR")
+                .message("Something went wrong")
+                .path(request.getRequestURI())
+                .build();
+
+        return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
     }
 }

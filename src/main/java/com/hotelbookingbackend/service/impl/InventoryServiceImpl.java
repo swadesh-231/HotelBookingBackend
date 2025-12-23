@@ -1,16 +1,12 @@
 package com.hotelbookingbackend.service.impl;
 
-import com.hotelbookingbackend.dto.HotelDTO;
 import com.hotelbookingbackend.dto.HotelPriceDto;
 import com.hotelbookingbackend.dto.HotelPriceResponseDto;
 import com.hotelbookingbackend.dto.HotelSearchRequest;
-import com.hotelbookingbackend.entity.Hotel;
 import com.hotelbookingbackend.entity.Inventory;
 import com.hotelbookingbackend.entity.Room;
 import com.hotelbookingbackend.repository.HotelMinPriceRepository;
-import com.hotelbookingbackend.repository.HotelRepository;
 import com.hotelbookingbackend.repository.InventoryRepository;
-import com.hotelbookingbackend.repository.RoomRepository;
 import com.hotelbookingbackend.service.InventoryService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;

@@ -40,7 +40,6 @@ public class HotelServiceImpl implements HotelService {
             );
         }
         Hotel hotel = modelMapper.map(hotelDTO, Hotel.class);
-        // Always inactive on creation
         hotel.setActive(false);
         User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         hotel.setOwner(user);
@@ -87,17 +86,13 @@ public class HotelServiceImpl implements HotelService {
     @Override
     @Transactional
     public HotelDTO updateHotelStatus(Long id, Boolean status) {
-        // Fetch existing hotel
         Hotel hotel = hotelRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Hotel", "id", id));
         User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         if (!user.equals(hotel.getOwner())) {
             throw new UnAuthorisedException("User is unauthorized to view hotel");
         }
-        // Update only active flag
         hotel.setActive(status);
-
-        // assuming only do it once
         for (Room room : hotel.getRooms()) {
             inventoryService.initializeRoomForAYear(room);
         }
